@@ -47,14 +47,12 @@ public class Rebalancer {
             double dollarAmount = (variancePct / 100.0) * totalAssets;
             double rawShares = (dollarAmount / s.getUnitPrice());
 
-           int shares = rawShares >= 0
-                    ? (int) Math.floor(rawShares)
-                    : (int) Math.ceil(rawShares);
+           int shares = (int) Math.floor(Math.abs(rawShares));
 
             TradeAction action;
-            if (shares == 0) {
+            if (variancePct == 0) {
                 action = TradeAction.HOLD;
-            } else if (shares < 0) {
+            } else if (variancePct < 0) {
                 action = TradeAction.BUY;
             } else {
                 action = TradeAction.SELL;

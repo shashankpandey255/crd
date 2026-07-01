@@ -42,7 +42,7 @@ public class RebalancerTest {
         Map<String, RebalanceResult> result = rebalancer.calculate(accountAbc, TOTAL_ASSETS);
 
         assertEquals(result.get("IBM").getAction(), TradeAction.BUY);
-        assertEquals(result.get("IBM").getSharesToTrade(), -66L); // 10000/150 rounded
+        assertEquals(result.get("IBM").getSharesToTrade(), 66L); // 10000/150 rounded
         assertEquals(result.get("IBM").getVariancePct(), -10.0);
 
         assertEquals(result.get("ORCL").getAction(), TradeAction.SELL);
@@ -73,10 +73,19 @@ public class RebalancerTest {
 
         for (Security sec : accountAbc) {
             double currentValue = (sec.getCurrentPct() / 100.0) * TOTAL_ASSETS;
-            long tradeShares = result.get(sec.getSymbol()).getSharesToTrade(); // neg=buy, pos=sell
-            double postTradeValue = currentValue - (tradeShares * sec.getUnitPrice());
-            double postTradePct = postTradeValue / TOTAL_ASSETS * 100;
+            RebalanceResult r = result.get(sec.getSymbol());
+            long tradeShares = r.getSharesToTrade(); // always positive now
 
+            double postTradeValue;
+            if (r.getAction() == TradeAction.BUY) {
+                postTradeValue = currentValue + (tradeShares * sec.getUnitPrice());
+            } else if (r.getAction() == TradeAction.SELL) {
+                postTradeValue = currentValue - (tradeShares * sec.getUnitPrice());
+            } else {
+                postTradeValue = currentValue; // HOLD
+            }
+
+            double postTradePct = postTradeValue / TOTAL_ASSETS * 100;
             assertTrue(Math.abs(postTradePct - 20.0) <= 0.5,
                     sec.getSymbol() + " post-trade pct " + postTradePct + " not within tolerance of 20%");
         }
@@ -119,7 +128,7 @@ public class RebalancerTest {
                 new Security("REST", 80, 90, 100)
         );
         Map<String, RebalanceResult> result = rebalancer.calculate(secs, TOTAL_ASSETS);
-        assertEquals(result.get("IBM").getSharesToTrade(), -66L);
+        assertEquals(result.get("IBM").getSharesToTrade(), 66L);
     }
 
     @Test(groups = "rounding")
@@ -130,7 +139,7 @@ public class RebalancerTest {
                 new Security("B", 70, 80, 100)
         );
         Map<String, RebalanceResult> result = rebalancer.calculate(secs, TOTAL_ASSETS);
-        assertEquals(result.get("A").getSharesToTrade(), -100L);
+        assertEquals(result.get("A").getSharesToTrade(), 100L);
         assertEquals(result.get("B").getSharesToTrade(), 100L);
     }
 
@@ -212,7 +221,7 @@ public class RebalancerTest {
         List<Security> secs = Arrays.asList(new Security("IBM", 100, 0, 150));
         Map<String, RebalanceResult> result = rebalancer.calculate(secs, TOTAL_ASSETS);
         assertEquals(result.get("IBM").getAction(), TradeAction.BUY);
-        assertEquals(result.get("IBM").getSharesToTrade(), -666L); // 100000/150=666.67 -> 667
+        assertEquals(result.get("IBM").getSharesToTrade(), 666L); // 100000/150=666.67 -> 667
     }
 
 
